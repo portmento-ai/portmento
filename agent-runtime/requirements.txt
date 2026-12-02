@@ -1,0 +1,25 @@
+agno~=2.5.4
+openai
+openai-agents[sqlalchemy]
+fastapi~=0.133.0
+ag-ui-protocol
+uvicorn~=0.41.0
+sqlalchemy~=2.0.47
+psycopg2-binary
+httpx~=0.28.1
+nanoid~=2.0.0
+
+pydantic~=2.12.5
+python-dotenv~=1.2.1
+starlette~=0.52.1
+
+# JWT validation
+python-jose[cryptography]>=3.3.0
+
+# Response schema validation
+jsonschema>=4.0.0
+
+# Web scraping via cloud browserdisplay_map
+browserbase>=1.0.0
+
+anthropic

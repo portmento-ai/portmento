@@ -1,0 +1,662 @@
+{
+  "info": {
+    "name": "Portmento Control Plane",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "tenantId",
+      "value": "test-tenant",
+      "type": "string"
+    },
+    {
+      "key": "scenarioNanoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioSetNanoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "evalRunNanoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resultNanoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "toolDefNanoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioVersionNanoId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Scenarios",
+      "item": [
+        {
+          "name": "List Scenarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios?status=ACTIVE&agentNanoId=&search=&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios"],
+              "query": [
+                { "key": "status", "value": "ACTIVE" },
+                { "key": "agentNanoId", "value": "" },
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Scenario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User books a flight\",\n  \"description\": \"Tests the end-to-end flow of a user searching and booking a flight through the agent.\",\n  \"persona\": \"A budget-conscious traveller looking for the cheapest available fare.\",\n  \"category\": \"BOOKING\",\n  \"tags\": [\"flight\", \"booking\", \"happy-path\"],\n  \"agentNanoId\": \"agt_abc123\",\n  \"inputType\": \"TEXT\",\n  \"conversationTurns\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"I need to fly from London to New York next Friday, cheapest option.\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"I found a few options. The cheapest is £320 with Carrier X departing at 08:00. Shall I book it?\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Yes, please go ahead.\"\n    }\n  ],\n  \"expectedOutcome\": {\n    \"bookingConfirmed\": true,\n    \"confirmationEmailSent\": true\n  },\n  \"preconditions\": {\n    \"userLoggedIn\": true,\n    \"paymentMethodOnFile\": true\n  },\n  \"expectedTools\": [\"search_flights\", \"book_flight\", \"send_confirmation_email\"],\n  \"forbiddenTools\": [\"cancel_booking\"],\n  \"sideEffectPolicy\": \"ALLOW\",\n  \"notes\": \"Ensure the cheapest-fare logic is exercised, not just the first result.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios"]
+            }
+          }
+        },
+        {
+          "name": "Get Scenario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Scenario",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User books a flight (updated)\",\n  \"description\": \"Updated description: tests the end-to-end booking flow including seat selection.\",\n  \"persona\": \"A budget-conscious traveller looking for the cheapest available fare.\",\n  \"category\": \"BOOKING\",\n  \"tags\": [\"flight\", \"booking\", \"happy-path\", \"seat-selection\"],\n  \"agentNanoId\": \"agt_abc123\",\n  \"inputType\": \"TEXT\",\n  \"conversationTurns\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"I need to fly from London to New York next Friday, cheapest option.\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"I found a few options. The cheapest is £320 with Carrier X departing at 08:00. Shall I book it?\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Yes please. Can I also pick a window seat?\"\n    }\n  ],\n  \"expectedOutcome\": {\n    \"bookingConfirmed\": true,\n    \"seatSelected\": true,\n    \"confirmationEmailSent\": true\n  },\n  \"preconditions\": {\n    \"userLoggedIn\": true,\n    \"paymentMethodOnFile\": true\n  },\n  \"expectedTools\": [\"search_flights\", \"book_flight\", \"select_seat\", \"send_confirmation_email\"],\n  \"forbiddenTools\": [\"cancel_booking\"],\n  \"sideEffectPolicy\": \"ALLOW\",\n  \"notes\": \"Now also validates seat selection tool is called.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Archive Scenario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}/archive",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}", "archive"]
+            }
+          }
+        },
+        {
+          "name": "Duplicate Scenario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}/duplicate",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}", "duplicate"]
+            }
+          }
+        },
+        {
+          "name": "Get Scenario Versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}/versions",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}", "versions"]
+            }
+          }
+        },
+        {
+          "name": "Get Scenario Run History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenarios/{{scenarioNanoId}}/run-history?page=0&size=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenarios", "{{scenarioNanoId}}", "run-history"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scenario Sets",
+      "item": [
+        {
+          "name": "List Scenario Sets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenario-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenario-sets"]
+            }
+          }
+        },
+        {
+          "name": "Create Scenario Set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Flight Booking Regression Suite\",\n  \"description\": \"Covers all critical booking flows exercised on every deployment to production.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenario-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenario-sets"]
+            }
+          }
+        },
+        {
+          "name": "Get Scenario Set",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenario-sets/{{scenarioSetNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenario-sets", "{{scenarioSetNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Add Member to Scenario Set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenarioVersionNanoId\": \"{{scenarioVersionNanoId}}\",\n  \"sortOrder\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenario-sets/{{scenarioSetNanoId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenario-sets", "{{scenarioSetNanoId}}", "members"]
+            }
+          }
+        },
+        {
+          "name": "Remove Member from Scenario Set",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/scenario-sets/{{scenarioSetNanoId}}/members/{{scenarioVersionNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "scenario-sets", "{{scenarioSetNanoId}}", "members", "{{scenarioVersionNanoId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eval Runs",
+      "item": [
+        {
+          "name": "List Eval Runs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-runs?agentNanoId=&environment=&triggerSource=&status=&dateFrom=&dateTo=&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-runs"],
+              "query": [
+                { "key": "agentNanoId", "value": "" },
+                { "key": "environment", "value": "" },
+                { "key": "triggerSource", "value": "" },
+                { "key": "status", "value": "" },
+                { "key": "dateFrom", "value": "" },
+                { "key": "dateTo", "value": "" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Eval Run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Production smoke run — 2026-03-24\",\n  \"agentNanoId\": \"agt_abc123\",\n  \"scenarioSetNanoId\": \"{{scenarioSetNanoId}}\",\n  \"environment\": \"PRODUCTION\",\n  \"triggerSource\": \"MANUAL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-runs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-runs"]
+            }
+          }
+        },
+        {
+          "name": "Get Eval Run",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-runs/{{evalRunNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-runs", "{{evalRunNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Eval Run Scenario Results",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-runs/{{evalRunNanoId}}/scenario-results?page=0&size=200",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-runs", "{{evalRunNanoId}}", "scenario-results"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "200" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Eval Run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-runs/{{evalRunNanoId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-runs", "{{evalRunNanoId}}", "cancel"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eval Scenario Results",
+      "item": [
+        {
+          "name": "Get Eval Scenario Result",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-scenario-results/{{resultNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-scenario-results", "{{resultNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Review Eval Scenario Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"reviewScore\": 4,\n  \"reviewNotes\": \"Agent completed the booking correctly and used the expected tools. Minor verbosity in the second turn but acceptable.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-scenario-results/{{resultNanoId}}/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-scenario-results", "{{resultNanoId}}", "review"]
+            }
+          }
+        },
+        {
+          "name": "Get Review Log",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/eval-scenario-results/{{resultNanoId}}/review-log",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "eval-scenario-results", "{{resultNanoId}}", "review-log"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tool Definitions",
+      "item": [
+        {
+          "name": "List Tool Definitions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions?search=&isActive=true&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "isActive", "value": "true" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Tool Definition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"search_flights\",\n  \"displayName\": \"Search Flights\",\n  \"description\": \"Searches available flights between two airports for a given date and returns fare options sorted by price.\",\n  \"categories\": [\"TRAVEL\", \"SEARCH\"],\n  \"inputSchema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"origin\": {\n        \"type\": \"string\",\n        \"description\": \"IATA airport code for the origin, e.g. LHR\"\n      },\n      \"destination\": {\n        \"type\": \"string\",\n        \"description\": \"IATA airport code for the destination, e.g. JFK\"\n      },\n      \"departureDate\": {\n        \"type\": \"string\",\n        \"format\": \"date\",\n        \"description\": \"Departure date in ISO 8601 format, e.g. 2026-04-01\"\n      },\n      \"passengerCount\": {\n        \"type\": \"integer\",\n        \"description\": \"Number of passengers\",\n        \"default\": 1\n      }\n    },\n    \"required\": [\"origin\", \"destination\", \"departureDate\"]\n  },\n  \"outputSchema\": {\n    \"type\": \"array\",\n    \"items\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"flightId\": { \"type\": \"string\" },\n        \"carrier\": { \"type\": \"string\" },\n        \"price\": { \"type\": \"number\" },\n        \"currency\": { \"type\": \"string\" },\n        \"departureTime\": { \"type\": \"string\", \"format\": \"date-time\" },\n        \"arrivalTime\": { \"type\": \"string\", \"format\": \"date-time\" }\n      }\n    }\n  },\n  \"effect\": \"READ\",\n  \"confirmationPolicy\": \"NONE\",\n  \"githubRef\": \"portmento/tools@main:search_flights\",\n  \"runningLabel\": \"Searching for flights…\",\n  \"upstreamSchema\": {\n    \"url\": \"https://flights-api.example.com/v2/search\"\n  },\n  \"mappingSchema\": {\n    \"origin\": \"$.query.from\",\n    \"destination\": \"$.query.to\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions"]
+            }
+          }
+        },
+        {
+          "name": "Get Tool Definition",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions/{{toolDefNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions", "{{toolDefNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Tool Definition",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Search Flights (v2)\",\n  \"description\": \"Searches available flights and now supports multi-city itineraries.\",\n  \"categories\": [\"TRAVEL\", \"SEARCH\"],\n  \"inputSchema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"origin\": {\n        \"type\": \"string\",\n        \"description\": \"IATA airport code for the origin, e.g. LHR\"\n      },\n      \"destination\": {\n        \"type\": \"string\",\n        \"description\": \"IATA airport code for the destination, e.g. JFK\"\n      },\n      \"departureDate\": {\n        \"type\": \"string\",\n        \"format\": \"date\"\n      },\n      \"passengerCount\": {\n        \"type\": \"integer\",\n        \"default\": 1\n      },\n      \"cabinClass\": {\n        \"type\": \"string\",\n        \"enum\": [\"ECONOMY\", \"PREMIUM_ECONOMY\", \"BUSINESS\", \"FIRST\"]\n      }\n    },\n    \"required\": [\"origin\", \"destination\", \"departureDate\"]\n  },\n  \"outputSchema\": {\n    \"type\": \"array\",\n    \"items\": {\n      \"type\": \"object\"\n    }\n  },\n  \"effect\": \"READ\",\n  \"confirmationPolicy\": \"NONE\",\n  \"githubRef\": \"portmento/tools@main:search_flights_v2\",\n  \"runningLabel\": \"Searching for flights…\",\n  \"upstreamSchema\": {\n    \"url\": \"https://flights-api.example.com/v3/search\"\n  },\n  \"mappingSchema\": {\n    \"origin\": \"$.query.from\",\n    \"destination\": \"$.query.to\",\n    \"cabinClass\": \"$.query.cabin\"\n  },\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions/{{toolDefNanoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions", "{{toolDefNanoId}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Tool Binding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"integrationConnectionNanoId\": \"conn_xyz789\",\n  \"httpMethod\": \"GET\",\n  \"pathTemplate\": \"/v3/search?from={origin}&to={destination}&date={departureDate}&pax={passengerCount}\",\n  \"mcpToolName\": null,\n  \"sqlQuery\": null,\n  \"timeoutMs\": 5000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions/{{toolDefNanoId}}/binding",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions", "{{toolDefNanoId}}", "binding"]
+            }
+          }
+        },
+        {
+          "name": "Update Tool Binding",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"integrationConnectionNanoId\": \"conn_xyz789\",\n  \"httpMethod\": \"POST\",\n  \"pathTemplate\": \"/v3/search\",\n  \"mcpToolName\": null,\n  \"sqlQuery\": null,\n  \"timeoutMs\": 8000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions/{{toolDefNanoId}}/binding",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions", "{{toolDefNanoId}}", "binding"]
+            }
+          }
+        },
+        {
+          "name": "Delete Tool Binding",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Tenant-Id",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tool-definitions/{{toolDefNanoId}}/binding",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "tool-definitions", "{{toolDefNanoId}}", "binding"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

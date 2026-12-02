@@ -1,0 +1,47 @@
+# Local repository metadata retained during consolidation
+/.monorepo-backup/
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+.terraform/
+.aws/
+
+# Dependencies and build output
+node_modules/
+.venv/
+venv/
+.next/
+out/
+dist/
+build/
+target/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+coverage/
+*.log
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/
+.agents/
+.claude/
+.codex/
+.vercel/
+.yalc/
+yalc.lock
+
+# Local evaluation datasets and production output
+/evals/*.csv
+/agent-runtime/test.html

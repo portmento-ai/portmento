@@ -1,0 +1,59 @@
+name: Build and Deploy to ECR
+
+on:
+  push:
+    branches:
+      - main        # staging
+    tags:
+      - '*'         # prod
+  workflow_dispatch:
+
+env:
+  AWS_REGION: ap-southeast-2
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v3
+
+      - name: Set environment config
+        id: config
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            echo "ECR_REPOSITORY=prod-agent-middleware-ecr" >> $GITHUB_OUTPUT
+            echo "IMAGE_TAG=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          else
+            echo "ECR_REPOSITORY=staging-agent-middleware-ecr" >> $GITHUB_OUTPUT
+            echo "IMAGE_TAG=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          role-to-assume: arn:aws:iam::547279162771:role/GitHubActionsRole
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build Docker image
+        run: |
+          docker build -t ${{ steps.config.outputs.ECR_REPOSITORY }}:${{ steps.config.outputs.IMAGE_TAG }} .
+
+      - name: Tag and push to ECR
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          REPO="${{ steps.config.outputs.ECR_REPOSITORY }}"
+          TAG="${{ steps.config.outputs.IMAGE_TAG }}"
+          BASE_URI="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$REPO"
+          docker tag $REPO:$TAG $BASE_URI:$TAG
+          docker tag $REPO:$TAG $BASE_URI:latest
+          docker push $BASE_URI:$TAG
+          docker push $BASE_URI:latest

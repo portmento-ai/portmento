@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id                      Int                       @id @default(autoincrement())
+  nano_id                 String                    @unique
+  name                    String
+  slug                    String                    @unique
+  isActive                Boolean                   @default(true) @map("is_active")
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime?                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  agents                  Agent[]
+  end_user_identities     end_user_identities[]
+  end_users               end_users[]
+  connections             IntegrationConnection[]
+  skills                  Skill[]
+  tenant_auth_providers   tenant_auth_providers[]
+  tenant_publishable_keys tenant_publishable_keys[]
+  bindings                ToolBinding[]
+  tools                   ToolDefinition[]
+  runs                    ToolRun[]
+  users                   User[]
+
+  @@index([isActive], map: "idx_tenants_active")
+  @@map("tenants")
+}
+
+model User {
+  id                      Int                       @id @default(autoincrement())
+  nano_id                 String
+  tenantId                Int                       @map("tenant_id")
+  email                   String
+  fullName                String?                   @map("full_name")
+  role                    String                    @default("member")
+  isActive                Boolean                   @default(true) @map("is_active")
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime?                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAgents           Agent[]
+  createdConnections      IntegrationConnection[]
+  createdSkills           Skill[]
+  tenant_auth_providers   tenant_auth_providers[]
+  tenant_publishable_keys tenant_publishable_keys[]
+  createdBindings         ToolBinding[]
+  createdTools            ToolDefinition[]
+  tool_runs               ToolRun[]
+  tenant                  Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, email])
+  @@unique([tenantId, nano_id])
+  @@index([tenantId, isActive], map: "idx_users_tenant_active")
+  @@map("users")
+}
+
+model ToolDefinition {
+  id                 Int           @id @default(autoincrement())
+  nano_id            String
+  tenantId           Int           @map("tenant_id")
+  name               String
+  displayName        String        @map("display_name")
+  description        String
+  categories         String[]      @default([])
+  inputSchema        Json          @map("input_schema")
+  outputSchema       Json?         @map("output_schema")
+  upstreamSchema     Json?         @map("upstream_schema")
+  mappingSchema      Json?         @map("mapping_schema")
+  effect             String        @default("read")
+  confirmationPolicy String        @default("high_risk") @map("confirmation_policy")
+  isActive           Boolean       @default(true) @map("is_active")
+  isDeleted          Boolean       @default(false) @map("is_deleted")
+  githubRef          String?       @map("github_ref")
+  version            Int           @default(1)
+  createdById        Int?          @map("created_by")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  bindings           ToolBinding[]
+  createdBy          User?         @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenant             Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  runs               ToolRun[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, nano_id])
+  @@map("tool_definitions")
+}
+
+model IntegrationConnection {
+  id               Int           @id @default(autoincrement())
+  nano_id          String
+  tenantId         Int           @map("tenant_id")
+  name             String
+  connectionType   String        @default("http") @map("connection_type")
+  config           Json          @default("{}")
+  baseUrl          String?       @map("base_url")
+  authMode         String        @default("passthrough_bearer") @map("auth_mode")
+  authHeaderName   String        @default("Authorization") @map("auth_header_name")
+  authPrefix       String        @default("Bearer") @map("auth_prefix")
+  defaultHeaders   Json          @default("{}") @map("default_headers")
+  defaultTimeoutMs Int           @default(30000) @map("default_timeout_ms")
+  isActive         Boolean       @default(true) @map("is_active")
+  createdById      Int?          @map("created_by")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy        User?         @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenant           Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  bindings         ToolBinding[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, nano_id])
+  @@index([tenantId, isActive], map: "idx_integration_connections_tenant_active")
+  @@map("integration_connections")
+}
+
+model ToolBinding {
+  id                      Int                   @id @default(autoincrement())
+  nano_id                 String
+  tenantId                Int                   @map("tenant_id")
+  toolDefinitionId        Int                   @map("tool_definition_id")
+  integrationConnectionId Int                   @map("integration_connection_id")
+  httpMethod              String?               @map("http_method")
+  pathTemplate            String?               @map("path_template")
+  mcpToolName             String?               @map("mcp_tool_name")
+  sqlQuery                String?               @map("sql_query")
+  timeoutMs               Int?                  @map("timeout_ms")
+  isActive                Boolean               @default(true) @map("is_active")
+  version                 Int                   @default(1)
+  createdById             Int?                  @map("created_by")
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime?             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy               User?                 @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  connection              IntegrationConnection @relation(fields: [integrationConnectionId], references: [id], onUpdate: NoAction)
+  tenant                  Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tool                    ToolDefinition        @relation(fields: [toolDefinitionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  runs                    ToolRun[]
+
+  @@unique([tenantId, nano_id])
+  @@index([integrationConnectionId, isActive], map: "idx_tool_bindings_integration")
+  @@index([toolDefinitionId, isActive], map: "idx_tool_bindings_tool")
+  @@map("tool_bindings")
+}
+
+model ToolRun {
+  id                        Int                      @id @default(autoincrement())
+  nano_id                   String
+  tenantId                  Int                      @map("tenant_id")
+  admin_user_id             Int?
+  end_user_id               Int?
+  tenant_publishable_key_id Int?
+  auth_provider_id          Int?
+  sessionId                 Int?                     @map("session_id")
+  agentId                   Int?                     @map("agent_id")
+  toolDefinitionId          Int                      @map("tool_definition_id")
+  toolBindingId             Int?                     @map("tool_binding_id")
+  toolName                  String                   @map("tool_name")
+  toolDefinitionVersion     Int                      @map("tool_definition_version")
+  toolBindingVersion        Int?                     @map("tool_binding_version")
+  status                    String
+  startedAt                 DateTime                 @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt                DateTime?                @map("finished_at") @db.Timestamptz(6)
+  latencyMs                 Int?                     @map("latency_ms")
+  requestPayload            Json?                    @map("request_payload")
+  responsePayload           Json?                    @map("response_payload")
+  errorCode                 String?                  @map("error_code")
+  errorMessage              String?                  @map("error_message")
+  traceId                   String?                  @map("trace_id")
+  correlationId             String?                  @map("correlation_id")
+  users                     User?                    @relation(fields: [admin_user_id], references: [id], onUpdate: NoAction)
+  tenant_auth_providers     tenant_auth_providers?   @relation(fields: [auth_provider_id], references: [id], onUpdate: NoAction)
+  end_users                 end_users?               @relation(fields: [end_user_id], references: [id], onUpdate: NoAction)
+  tenant                    Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenant_publishable_keys   tenant_publishable_keys? @relation(fields: [tenant_publishable_key_id], references: [id], onUpdate: NoAction)
+  binding                   ToolBinding?             @relation(fields: [toolBindingId], references: [id], onUpdate: NoAction)
+  tool                      ToolDefinition           @relation(fields: [toolDefinitionId], references: [id], onUpdate: NoAction)
+
+  @@unique([tenantId, nano_id])
+  @@index([tenantId, admin_user_id, startedAt(sort: Desc)], map: "idx_tool_runs_admin_user_time")
+  @@index([tenantId, auth_provider_id, startedAt(sort: Desc)], map: "idx_tool_runs_auth_provider_time")
+  @@index([tenantId, end_user_id, startedAt(sort: Desc)], map: "idx_tool_runs_end_user_time")
+  @@index([tenantId, tenant_publishable_key_id, startedAt(sort: Desc)], map: "idx_tool_runs_key_time")
+  @@index([tenantId, startedAt(sort: Desc)], map: "idx_tool_runs_tenant_time")
+  @@index([tenantId, toolDefinitionId, startedAt(sort: Desc)], map: "idx_tool_runs_tool_time")
+  @@map("tool_runs")
+}
+
+model Agent {
+  id           Int       @id @default(autoincrement())
+  nano_id      String
+  tenantId     Int       @map("tenant_id")
+  name         String
+  description  String?
+  systemPrompt  String    @map("system_prompt")
+  model         String?
+  modelProvider String?   @map("model_provider")
+  isActive      Boolean   @default(true) @map("is_active")
+  version      Int       @default(1)
+  githubRef    String?   @map("github_ref")
+  createdById  Int?      @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy               User?                     @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenant                  Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenant_publishable_keys tenant_publishable_keys[]
+  sessionMetadata         AgentSessionMetadata[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, nano_id])
+  @@index([tenantId, isActive], map: "idx_agents_tenant_active")
+  @@map("agents")
+}
+
+model Skill {
+  id                  Int       @id @default(autoincrement())
+  nano_id             String
+  tenantId            Int       @map("tenant_id")
+  name                String
+  description         String?
+  content             String
+  contentType         String    @default("text/markdown") @map("content_type")
+  enforceAllowedTools Boolean   @default(false) @map("enforce_allowed_tools")
+  isActive            Boolean   @default(true) @map("is_active")
+  version             Int       @default(1)
+  githubRef           String?   @map("github_ref")
+  createdById         Int?      @map("created_by")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy           User?     @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenant              Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, nano_id])
+  @@index([tenantId, isActive], map: "idx_skills_tenant_active")
+  @@map("skills")
+}
+
+model end_user_identities {
+  id                    Int                    @id @default(autoincrement())
+  nano_id               String                 @unique
+  tenant_id             Int
+  end_user_id           Int
+  auth_provider_id      Int?
+  issuer_url            String
+  subject               String
+  email                 String?
+  display_name          String?
+  raw_claims            Json                   @default("{}")
+  is_active             Boolean                @default(true)
+  last_seen_at          DateTime?              @db.Timestamptz(6)
+  created_at            DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?              @db.Timestamptz(6)
+  tenant_auth_providers tenant_auth_providers? @relation(fields: [auth_provider_id], references: [id], onUpdate: NoAction)
+  end_users             end_users              @relation(fields: [end_user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants               Tenant                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, issuer_url, subject])
+  @@index([end_user_id, is_active], map: "idx_end_user_identities_end_user_active")
+  @@index([tenant_id, is_active], map: "idx_end_user_identities_tenant_active")
+}
+
+model end_users {
+  id                  Int                   @id @default(autoincrement())
+  nano_id             String                @unique
+  tenant_id           Int
+  email               String?
+  full_name           String?
+  is_active           Boolean               @default(true)
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @db.Timestamptz(6)
+  end_user_identities  end_user_identities[]
+  tenants              Tenant                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tool_runs            ToolRun[]
+  sessionMetadata      AgentSessionMetadata[]
+
+  @@unique([tenant_id, nano_id])
+  @@index([tenant_id, is_active], map: "idx_end_users_tenant_active")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tenant_auth_providers {
+  id                  Int                   @id @default(autoincrement())
+  nano_id             String                @unique
+  tenant_id           Int
+  name                String
+  provider_type       String                @default("oidc")
+  issuer_url          String
+  jwks_url            String?
+  audience            String?
+  authorized_algs     String[]              @default(["RS256"])
+  subject_claim       String                @default("sub")
+  email_claim         String                @default("email")
+  name_claim          String                @default("name")
+  tenant_claim        String?
+  tenant_claim_value  String?
+  is_active           Boolean               @default(true)
+  created_by          Int?
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @db.Timestamptz(6)
+  end_user_identities end_user_identities[]
+  users               User?                 @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants             Tenant                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tool_runs           ToolRun[]
+
+  @@unique([tenant_id, name])
+  @@index([issuer_url], map: "idx_tenant_auth_providers_issuer")
+  @@index([tenant_id, is_active], map: "idx_tenant_auth_providers_tenant_active")
+}
+
+model AgentSessionMetadata {
+  sessionId     String    @id @map("session_id")
+  agentId       Int       @map("agent_id")
+  endUserId     Int       @map("end_user_id")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  model         String?
+  modelProvider String?   @map("model_provider")
+  agent         Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  endUser       end_users @relation(fields: [endUserId], references: [id], onDelete: Cascade)
+
+  @@index([agentId], map: "idx_agent_sessions_metadata_agent")
+  @@index([endUserId], map: "idx_agent_sessions_metadata_end_user")
+  @@map("agent_sessions_metadata")
+}
+
+model AgentSession {
+  sessionId    String  @id @map("session_id")
+  sessionType  String  @map("session_type")
+  agentId      String? @map("agent_id")
+  teamId       String? @map("team_id")
+  workflowId   String? @map("workflow_id")
+  userId       String? @map("user_id")
+  sessionData  Json?   @map("session_data")
+  agentData    Json?   @map("agent_data")
+  teamData     Json?   @map("team_data")
+  workflowData Json?   @map("workflow_data")
+  metadata     Json?
+  runs         Json?
+  summary      Json?
+  createdAt    BigInt  @map("created_at")
+  updatedAt    BigInt? @map("updated_at")
+
+  @@index([sessionType], map: "agent_sessions_session_type_idx")
+  @@index([createdAt], map: "agent_sessions_created_at_idx")
+  @@map("agent_sessions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tenant_publishable_keys {
+  id              Int       @id @default(autoincrement())
+  nano_id         String    @unique
+  tenant_id       Int
+  agent_id        Int?
+  publishable_key String    @unique
+  name            String?
+  environment     String    @default("prod")
+  is_active       Boolean   @default(true)
+  expires_at      DateTime? @db.Timestamptz(6)
+  last_used_at    DateTime? @db.Timestamptz(6)
+  created_by      Int?
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @db.Timestamptz(6)
+  agent           Agent?    @relation(fields: [agent_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  users           User?     @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants         Tenant    @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tool_runs       ToolRun[]
+
+  @@unique([tenant_id, nano_id])
+  @@index([publishable_key], map: "idx_tenant_publishable_keys_key")
+  @@index([tenant_id, is_active], map: "idx_tenant_publishable_keys_tenant_active")
+}
