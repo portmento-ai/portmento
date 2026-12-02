@@ -44,4 +44,4 @@ yalc.lock
 
 # Local evaluation datasets and production output
 /evals/*.csv
-/agent-runtime/test.html
+/apps/agent-runtime/test.html

@@ -14,7 +14,8 @@
   "author": "admin@portmento.ai",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/portmento-ai/agent-ui-sdk.git"
+    "url": "git+https://github.com/portmento-ai/portmento.git",
+    "directory": "packages/agent-ui"
   },
   "files": [
     "dist"
