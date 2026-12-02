@@ -2,7 +2,7 @@
   "name": "@portmento/agent-ui",
   "version": "1.0.12",
   "description": "Portmento agent UI SDK",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": [
     "demo",
     "typescript"

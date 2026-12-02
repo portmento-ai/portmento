@@ -49,3 +49,7 @@ Existing workflow definitions remain under their component directories as migrat
 ## Migration
 
 This repository begins with a snapshot of the current working files from the component repositories, including local source changes. Earlier commit histories remain in the original repositories. Original local Git metadata and migration records are retained in the ignored `.monorepo-backup/` directory; they are not required by a fresh clone.
+
+## License
+
+Copyright 2026 Portmento. Licensed under the [Apache License 2.0](LICENSE). Third-party dependencies retain their respective licenses.
